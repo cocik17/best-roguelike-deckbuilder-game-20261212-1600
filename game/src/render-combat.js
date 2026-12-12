@@ -82,10 +82,14 @@ export function renderCombat(run) {
   const c = run.combat;
   const xs = FOE_X[Math.min(3, c.foes.length)] || FOE_X[3];
   const targeting = c.selectedHandIndex >= 0;
+  const now = Date.now();
+  const firstLiving = c.foes.find((f) => !f.dead);
+  const aimedId = targeting ? (c.aimedFoeId || (firstLiving && firstLiving.id)) : null;
   const foes = c.foes.map((foe, i) => `
-    <div class="fighter ${foe.tier === 'boss' ? 'boss' : ''} ${foe.dead ? 'dead' : ''} ${targeting && !foe.dead ? 'targetable' : ''}"
+    <div class="fighter ${foe.tier === 'boss' ? 'boss' : ''} ${foe.dead ? 'dead' : ''} ${targeting && !foe.dead ? 'targetable' : ''} ${now - (foe.flash || 0) < 500 ? 'shake' : ''}"
          style="left:${xs[i] - 115}px; top:${foe.tier === 'boss' ? 46 : 40}px" data-action="target-foe" data-index="${i}">
       ${foe.dead ? '' : `<div class="intent ${foe.intent.kind}">${intentLabel(foe.intent, foe)}</div>`}
+      ${aimedId === foe.id && !foe.dead ? '<div class="target-ring"></div><div class="target-badge">🎯</div>' : ''}
       <div class="sprite">${foe.icon}</div><div class="shadow"></div>
       <div class="fname">${esc(foe.name)}</div>
       <div class="fsub">${foe.tier === 'boss' ? '👑 BOSS' : foe.tier === 'elite' ? '💀 ELITE' : `ACT ${foe.act} FOE`}</div>
@@ -111,10 +115,18 @@ export function renderCombat(run) {
     return `<div class="floater ${f.cls}${f.still ? ' still' : ''}" style="left:${x + (i % 3 - 1) * 34}px; top:${y + Math.floor(i / 3) * 8}px">${esc(f.text)}</div>`;
   }).join('');
 
+  const played = c.playedCard && now - c.playedCard.at < 900 ? c.playedCard : null;
+  let playedHtml = '';
+  if (played) {
+    const idx = c.foes.findIndex((foe) => foe.id === played.targetId);
+    const px = played.targetId === 'hero' || idx < 0 ? 215 : xs[idx];
+    playedHtml = `<div class="played-card" style="left:${px - 79}px; top:118px">${cardHtml(played.entry)}</div>`;
+  }
+
   return `${renderTopBar(run)}
   <div id="arena">
     ${run.banner ? `<div id="banner">${esc(run.banner)}</div>` : ''}
-    <div class="fighter" style="left:88px; top:44px">
+    <div class="fighter ${now - (c.heroFlash || 0) < 500 ? 'shake' : ''}" style="left:88px; top:44px">
       <div class="intent buff" style="background:#8a5526">🏮 YOU</div>
       <div class="sprite">🧙‍♀️</div><div class="shadow"></div>
       <div class="fname">Lantern Archivist</div>
@@ -123,8 +135,11 @@ export function renderCombat(run) {
       ${statusChips(null, true, c)}
     </div>
     ${foes}
+    ${playedHtml}
     ${floaters}
-    <div id="logline">${esc(run.log)}</div>
+    ${targeting
+      ? '<div id="combo-strip">🎯 COMBO: Vulnerable +50% dmg · ✂️ doubles vs Vuln · 🔥 Burn ticks/turn</div>'
+      : `<div id="logline">${esc(run.log)}</div>`}
   </div>
   <div id="handbar">
     <div id="energyorb"><div class="enum">${c.energy}/${c.maxEnergy}</div><div class="elabel">⚡ ENERGY</div></div>

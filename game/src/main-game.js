@@ -174,6 +174,7 @@ function tryPlayCard(handIndex) {
   const living = c.foes.filter((f) => !f.dead);
   if (cardNeedsTarget(card) && living.length > 1 && c.selectedHandIndex !== handIndex) {
     c.selectedHandIndex = handIndex;
+    c.aimedFoeId = living[0].id;
     run.log = `${card.name} — click a foe to strike it.`;
     sfx.click();
     render();
@@ -339,6 +340,19 @@ stage.addEventListener('click', (ev) => {
   if (fn) fn(el);
 });
 
+// While a targeted card is selected, the target ring follows the cursor.
+stage.addEventListener('mouseover', (ev) => {
+  const c = run.combat;
+  if (!c || run.screen !== 'combat' || c.selectedHandIndex < 0) return;
+  const el = ev.target.closest('[data-action="target-foe"]');
+  if (!el) return;
+  const foe = c.foes[Number(el.dataset.index)];
+  if (foe && !foe.dead && c.aimedFoeId !== foe.id) {
+    c.aimedFoeId = foe.id;
+    render();
+  }
+});
+
 addEventListener('keydown', (ev) => {
   const key = ev.key.toLowerCase();
   if (key >= '1' && key <= '9') {
@@ -406,8 +420,11 @@ function stageCoverShot() {
     { target: combat.foes[0].id, text: '-18', cls: 'dmg', still: true },
     { target: 'hero', text: '🛡 +12', cls: 'block', still: true },
   ];
+  // mid-targeting: Furnace Slam+ lifted, ring on the Vulnerable + Burning foe
+  combat.selectedHandIndex = 0;
+  combat.aimedFoeId = combat.foes[0].id;
   run.banner = 'EMBERLEDGER · 48 CARDS · 21 FOES · 3 ACTS · 16 RELICS';
-  run.log = 'Turn 3 — Vulnerable + Burn are ticking. Read the intents, then strike.';
+  run.log = 'Furnace Slam+ selected — strike the Vulnerable, Burning foe.';
   run.screen = 'combat';
 }
 
@@ -461,11 +478,11 @@ function stageBossShot() {
   c.drawPile = run.deck.slice(0, 11);
   c.discardPile = run.deck.slice(11, 17);
   const boss = c.foes[0];
-  boss.hp = 141; boss.maxHp = 228; boss.vuln = 2; boss.burn = 6; boss.poison = 4; boss.str = 3;
+  boss.hp = 128; boss.maxHp = 205; boss.vuln = 2; boss.burn = 6; boss.poison = 4; boss.str = 3;
   boss.intent = { kind: 'attack', dmg: 21, hits: 1 };
   c.floaters = [{ target: boss.id, text: '-24', cls: 'dmg', still: true }];
   run.banner = '👑 ACT 3 BOSS — THE FIRST FLAME 👑';
-  run.log = 'Final boss at 141 HP. It intends ⚔ 24 — block, burn, or end it now.';
+  run.log = 'Final boss at 128 HP. It intends ⚔ 24 — block, burn, or end it now.';
   run.screen = 'combat';
 }
 

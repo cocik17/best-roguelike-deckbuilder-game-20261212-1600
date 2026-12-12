@@ -42,7 +42,7 @@ export const BOSSES = [
     [atk(12), summon(), atk(7, 3), buff(2), charge(), atk(24)], 'BOSS of the Sunken Stacks.'),
   foe('boss-flood-librarian', 'The Flood Librarian', '🐙', 2, 168, 'boss',
     [debuff('vuln', 2), atk(16), def(20), atk(10, 2), charge(), atk(30)], 'BOSS of the Flooded Vaults.'),
-  foe('boss-first-flame', 'The First Flame', '☀️', 3, 228, 'boss',
+  foe('boss-first-flame', 'The First Flame', '☀️', 3, 205, 'boss',
     [atk(18), buff(3), atk(11, 3), debuff('weak', 2), charge(), atk(36)], 'FINAL BOSS — the fire that started the archive.'),
 ];
 

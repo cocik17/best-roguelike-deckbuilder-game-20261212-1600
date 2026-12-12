@@ -93,15 +93,29 @@ button { font-family: inherit; cursor: pointer; }
 .fighter .fname { font-size: 21px; font-weight: bold; color: #ffe9bb; text-shadow: 0 2px 5px #000; margin-top: 2px; }
 .fighter .fsub { font-size: 13px; color: #d8a86e; letter-spacing: 1px; }
 .hpbar {
-  position: relative; width: 208px; height: 24px; margin: 4px auto 0;
-  background: #2a0f0a; border: 2px solid #000; border-radius: 7px; overflow: hidden;
+  position: relative; width: 208px; height: 26px; margin: 4px auto 0;
+  background: #160404; border: 2px solid #ffd28a; border-radius: 7px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,.7), inset 0 0 0 1px #000;
 }
-.hpbar .fill { height: 100%; background: linear-gradient(180deg, #ff7a5c, #c22e1c); transition: width .45s ease; }
-.hpbar.hero .fill { background: linear-gradient(180deg, #8fe388, #3f9e3a); }
+.hpbar::after { /* segment ticks so the filled share reads at a glance */
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 25px, rgba(0,0,0,.4) 25px 27px);
+}
+.hpbar .fill {
+  height: 100%; transition: width .4s ease;
+  background: linear-gradient(180deg, #ffe27a 0%, #ff9a2e 38%, #ff4d1f 72%, #d81f0e 100%);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.7), 0 0 14px rgba(255,110,30,.65);
+}
+.hpbar.hero .fill {
+  background: linear-gradient(180deg, #e2ffb0 0%, #8fe85a 42%, #3fae34 78%, #247a22 100%);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.7), 0 0 14px rgba(110,230,90,.55);
+}
+.fighter.boss .hpbar { width: 284px; height: 30px; }
 .hpbar .hptext {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px #000;
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8);
 }
+.fighter.boss .hptext { font-size: 19px; }
 .blockbadge {
   position: absolute; left: -6px; top: -8px; z-index: 3; background: #3d7ab8; color: #fff;
   border: 2px solid #cfe8ff; border-radius: 50%; width: 40px; height: 40px;
@@ -124,8 +138,46 @@ button { font-family: inherit; cursor: pointer; }
 .fighter.targetable { cursor: crosshair; }
 .fighter.targetable .sprite { filter: drop-shadow(0 0 22px rgba(255,80,40,.95)); }
 .fighter.dead { opacity: .18; filter: grayscale(1); }
-.fighter.shake { animation: shake .4s ease; }
-@keyframes shake { 0%,100% { margin-left: 0; } 25% { margin-left: -11px; } 55% { margin-left: 9px; } 80% { margin-left: -5px; } }
+.fighter.shake { animation: shake .42s ease; }
+.fighter.shake .sprite { animation: hit-flash .42s ease; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); } 22% { transform: translateX(-13px); }
+  48% { transform: translateX(10px); } 72% { transform: translateX(-6px); } 88% { transform: translateX(3px); }
+}
+@keyframes hit-flash {
+  0% { filter: brightness(2.6) saturate(.4) drop-shadow(0 0 26px rgba(255,60,30,1)); }
+  55% { filter: brightness(1.7) sepia(.6) hue-rotate(-25deg) drop-shadow(0 0 18px rgba(255,60,30,.9)); }
+  100% { filter: drop-shadow(0 14px 14px rgba(0,0,0,.7)); }
+}
+/* aimed foe while a targeted card is selected: dashed ring + target badge */
+.target-ring {
+  position: absolute; top: 36px; left: 50%; margin-left: -84px; z-index: 4;
+  width: 168px; height: 168px; border: 5px dashed #ffd94d; border-radius: 50%;
+  box-shadow: 0 0 26px rgba(255,217,77,.75), inset 0 0 26px rgba(255,217,77,.35);
+  pointer-events: none; animation: ring-spin 9s linear infinite;
+}
+.fighter.boss .target-ring { width: 224px; height: 224px; margin-left: -112px; top: 24px; }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.target-badge {
+  position: absolute; top: 22px; right: 6px; z-index: 5; font-size: 38px; pointer-events: none;
+  filter: drop-shadow(0 2px 6px #000); animation: intent-pulse 1.1s ease-in-out infinite;
+}
+.fighter.boss .target-badge { right: 26px; }
+/* combo explainer strip, shown while targeting (replaces the log line) */
+#combo-strip {
+  position: absolute; bottom: 3px; left: 58.5%; transform: translateX(-50%); z-index: 6;
+  font-size: 19px; font-weight: bold; letter-spacing: .4px; color: #ffe9bb; white-space: nowrap;
+  background: rgba(46,20,4,.92); border: 2.5px solid #ffd94d; border-radius: 14px;
+  padding: 5px 20px; box-shadow: 0 4px 18px rgba(0,0,0,.65), 0 0 18px rgba(255,180,50,.35);
+}
+/* ghost of the card just played, flying from the hand toward its target */
+.played-card { position: absolute; z-index: 8; pointer-events: none; animation: card-fly .68s ease-out forwards; }
+.played-card .card { margin: 0; }
+@keyframes card-fly {
+  0% { transform: translateY(120px) scale(.55) rotate(-7deg); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: translateY(-46px) scale(.72) rotate(5deg); opacity: 0; }
+}
 .floater {
   position: absolute; z-index: 9; font-size: 34px; font-weight: bold; pointer-events: none;
   color: #ffd94d; text-shadow: 0 2px 0 #7a3c10, 0 3px 10px #000; white-space: nowrap;
@@ -164,7 +216,10 @@ button { font-family: inherit; cursor: pointer; }
   transform-origin: 50% 115%;
 }
 .card:hover { transform: translateY(-34px) scale(1.07) rotate(0deg) !important; z-index: 8; box-shadow: 0 20px 36px rgba(0,0,0,.8); }
-.card.selected { transform: translateY(-44px) scale(1.09) !important; outline: 4px solid #ffd94d; z-index: 8; }
+.card.selected {
+  transform: translateY(-46px) scale(1.1) rotate(0deg) !important; outline: 4px solid #ffd94d; z-index: 8;
+  box-shadow: 0 0 34px rgba(255,217,77,.9), 0 24px 40px rgba(0,0,0,.85);
+}
 .card.unaffordable { filter: grayscale(.75) brightness(.62); }
 .card.attack { background: linear-gradient(175deg, #a83c22, #6e2012 70%); }
 .card.skill { background: linear-gradient(175deg, #2e6f8e, #17445e 70%); }

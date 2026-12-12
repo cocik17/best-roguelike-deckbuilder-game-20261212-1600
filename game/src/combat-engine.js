@@ -44,6 +44,9 @@ export function startCombat(run, roomType) {
     exhaustPile: [],
     foes,
     selectedHandIndex: -1,
+    aimedFoeId: null, // foe under the target ring while a card is selected
+    heroFlash: 0, // timestamp of last hero hit, drives shake + flash
+    playedCard: null, // { entry, at, targetId } ghost animation after a play
     firstAttackUsed: false,
     floaters: [],
     over: false,
@@ -137,10 +140,12 @@ export function damageHero(run, raw, sourceFoe = null) {
   c.heroBlock -= blocked;
   const dealt = dmg - blocked;
   run.hp -= dealt;
+  if (dealt > 0) c.heroFlash = Date.now();
   addFloater(c, 'hero', dealt > 0 ? `-${dealt} HP` : 'BLOCKED', dealt > 0 ? 'hurt' : 'blocked');
   const thorns = powerAmt(c, 'thorns') + (hasRelic(run, 'thorned-cover') ? 2 : 0);
   if (thorns && sourceFoe && dealt >= 0 && !sourceFoe.dead) {
     sourceFoe.hp -= thorns;
+    sourceFoe.flash = Date.now();
     addFloater(c, sourceFoe.id, `🌵-${thorns}`, 'dmg');
     if (sourceFoe.hp <= 0 && !sourceFoe.dead) { sourceFoe.dead = true; run.stats.kills += 1; }
   }
@@ -167,11 +172,13 @@ export function playCard(run, handIndex, targetFoe = null) {
   c.energy -= card.cost;
   c.hand.splice(handIndex, 1);
   c.selectedHandIndex = -1;
+  c.aimedFoeId = null;
+  c.playedCard = { entry: { ...entry }, at: Date.now(), targetId: target ? target.id : 'hero' };
   run.stats.cardsPlayed += 1;
   const fx = card.fx;
   const targets = fx.aoe ? foes : (target ? [target] : []);
 
-  if (fx.selfHp) { run.hp -= fx.selfHp; addFloater(c, 'hero', `-${fx.selfHp} HP`, 'hurt'); }
+  if (fx.selfHp) { run.hp -= fx.selfHp; c.heroFlash = Date.now(); addFloater(c, 'hero', `-${fx.selfHp} HP`, 'hurt'); }
   if (fx.str) { c.heroStr += fx.str; addFloater(c, 'hero', `💪 STR +${fx.str}`, 'buff'); }
   if (fx.block) { c.heroBlock += fx.block; addFloater(c, 'hero', `🛡 +${fx.block}`, 'block'); }
   if (fx.heal) { healHero(run, fx.heal); addFloater(c, 'hero', `💚 +${fx.heal}`, 'heal'); }
@@ -238,10 +245,11 @@ export function endPlayerTurn(run) {
   }
   c.hand = kept;
   c.selectedHandIndex = -1;
+  c.aimedFoeId = null;
 
   for (const foe of livingFoes(c)) {
-    if (foe.burn > 0) { foe.hp -= foe.burn; addFloater(c, foe.id, `🔥-${foe.burn}`, 'dmg'); foe.burn = Math.max(0, foe.burn - 1); }
-    if (foe.poison > 0) { foe.hp -= foe.poison; addFloater(c, foe.id, `☠️-${foe.poison}`, 'dmg'); foe.poison = Math.max(0, foe.poison - 1); }
+    if (foe.burn > 0) { foe.hp -= foe.burn; foe.flash = Date.now(); addFloater(c, foe.id, `🔥-${foe.burn}`, 'dmg'); foe.burn = Math.max(0, foe.burn - 1); }
+    if (foe.poison > 0) { foe.hp -= foe.poison; foe.flash = Date.now(); addFloater(c, foe.id, `☠️-${foe.poison}`, 'dmg'); foe.poison = Math.max(0, foe.poison - 1); }
     if (foe.hp <= 0 && !foe.dead) { foe.dead = true; run.stats.kills += 1; addFloater(c, foe.id, '💀 SLAIN', 'slain'); }
   }
 
