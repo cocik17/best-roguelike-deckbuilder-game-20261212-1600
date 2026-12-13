@@ -10,9 +10,9 @@ export function renderTitle(run) {
     <div class="title-hero">🏮🧙‍♀️📚</div>
     <h1>EMBERLEDGER</h1>
     <div class="sub" style="font-size:23px">Descent of the Lantern Archivist — a roguelike deckbuilder in a burning library.</div>
-    <div class="depth-strip">48 CARDS · 21 FOES · 3 ACTS · 16 RELICS · 8 EVENTS</div>
+    <div class="depth-strip">86 CARDS · 33 FOES · 3 ACTS · 28 RELICS · 16 EVENTS · 3 CLASSES</div>
     <div class="sub mt" style="max-width:900px;margin-left:auto;margin-right:auto;line-height:1.45">
-      Build a deck from <b>48 cards</b> (Burn, Poison, Vulnerable, Strength combos), read every foe's
+      Build a deck from <b>86 cards</b> (Frost, Ink, Chain, Burn, Poison combos), read every foe's
       <b>intent</b> before it hits, branch through <b>3 acts</b> of battles, elites, shops, campfires and
       events — and put out <b>The First Flame</b>. Keys: <b>1–5</b> play a card, <b>E</b> end turn, <b>M</b> map.</div>
     <div class="center mt"><button class="bigbtn" data-action="start-run">▶ START THE DESCENT</button></div>

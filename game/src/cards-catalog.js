@@ -3,13 +3,15 @@
 // effect fields, the renderers read name, cost, rarity and the rules text.
 // Upgrading a card (campfire, events) adds the "+" numbers in `up`.
 
+import { EXTRA_CARDS } from './cards-expansion.js';
+
 function card(id, name, type, rarity, cost, icon, text, fx, up) {
   return { id, name, type, rarity, cost, icon, text, fx, up: up || {} };
 }
 
 export const CARD_TYPES = { attack: 'ATTACK', skill: 'SKILL', power: 'POWER' };
 
-export const CARDS = [
+const BASE_CARDS = [
   // ---- starter & common attacks ----
   card('ember-jab', 'Ember Jab', 'attack', 'common', 1, '🔥', 'Deal 6 damage.', { dmg: 6 }, { dmg: 9 }),
   card('ash-slash', 'Ash Slash', 'attack', 'common', 1, '🗡️', 'Deal 8 damage.', { dmg: 8 }, { dmg: 11 }),
@@ -67,6 +69,9 @@ export const CARDS = [
   card('wrath-of-margins', 'Wrath of Margins', 'power', 'rare', 2, '💢', 'POWER: Gain 4 Strength. Lose 4 HP.', { str: 4, selfHp: 4, power: 'wrath' }, { str: 6 }),
 ];
 
+// 48 base + 38 expansion = 86 cards in the live catalogue.
+export const CARDS = [...BASE_CARDS, ...EXTRA_CARDS];
+
 export const STARTER_DECK_IDS = [
   'ember-jab', 'ember-jab', 'ember-jab', 'ember-jab',
   'lantern-guard', 'lantern-guard', 'lantern-guard', 'lantern-guard',
@@ -90,6 +95,10 @@ export function describeEffects(fx) {
   if (fx.str) parts.push(`Gain ${fx.str} Strength`);
   if (fx.energy) parts.push(`Gain ${fx.energy} Energy`);
   if (fx.draw) parts.push(`Draw ${fx.draw} card${fx.draw > 1 ? 's' : ''}`);
+  if (fx.frost) parts.push(`Apply ${fx.frost} Frost${fx.aoe ? ' to ALL' : ''}`);
+  if (fx.chain) parts.push(`Chain ${fx.chain} to other foes`);
+  if (fx.ink) parts.push(`Ink ${fx.ink} (draw ${fx.ink})`);
+  if (fx.shatter) parts.push(`Frozen foes take +${fx.shatter}`);
   if (fx.drawIfVuln) parts.push('If foe is Vulnerable, draw 1');
   if (fx.heal) parts.push(`Heal ${fx.heal} HP`);
   if (fx.gold) parts.push(`Gain ${fx.gold} Gold`);

@@ -5,21 +5,28 @@
 import { CARDS, STARTER_DECK_IDS, cardsByRarity } from './cards-catalog.js';
 import { RELICS, EVENTS, POTIONS } from './relics-and-events.js';
 import { ACTS, buildActMap, makeRng } from './map-generator.js';
+import { classById } from './classes-catalog.js';
+import { ascensionMods, clampAscension } from './ascension.js';
 
-export function createRun(seedText) {
+export function createRun(seedText, opts = {}) {
   const seed = seedText || `EMBER-${Math.floor(Math.random() * 90000 + 10000)}`;
   const rng = makeRng(seed);
+  const cls = classById(opts.classId);
+  const ascension = clampAscension(opts.ascension || 0);
+  const maxHp = cls.hp - ascensionMods(ascension).heroHpPenalty;
   return {
     seed,
     rng,
+    classId: cls.id,
+    ascension,
     screen: 'title', // title | map | combat | reward | shop | rest | event | treasure | victory | defeat | deck
     act: 1,
     floor: 0, // rooms cleared across the whole run
-    hp: 80,
-    maxHp: 80,
-    gold: 99,
-    deck: STARTER_DECK_IDS.map((id) => ({ id, upgraded: false })),
-    relics: ['brass-lantern'],
+    hp: maxHp,
+    maxHp,
+    gold: cls.gold,
+    deck: cls.deck.map((id) => ({ id, upgraded: false })),
+    relics: [cls.relic],
     potions: ['heal'],
     phoenixUsed: false,
     maps: ACTS.map((a) => buildActMap(rng, a.act)),
@@ -90,7 +97,7 @@ export function addCardToDeck(run, entry) { run.deck.push({ ...entry }); }
 
 // Shop stock: four cards, one relic, one potion, one card-removal service.
 export function rollShopStock(run) {
-  const discount = hasRelic(run, 'coin-purse') ? 0.8 : 1;
+  const discount = (hasRelic(run, 'coin-purse') ? 0.8 : 1) * ascensionMods(run.ascension).priceMult;
   const price = (base) => Math.max(1, Math.round(base * discount));
   const cards = rollCardReward(run, 'elite').concat(rollCardReward(run, 'normal')).slice(0, 4)
     .map((entry) => {
@@ -148,7 +155,7 @@ export function runScore(run) {
   const s = run.stats;
   return run.floor * 120 + s.kills * 45 + s.elitesSlain * 220 + s.bossesSlain * 600
     + run.deck.length * 12 + run.relics.length * 90 + Math.max(0, run.hp) * 4
-    + (run.screen === 'victory' ? 1500 : 0);
+    + (run.screen === 'victory' ? 1500 : 0) + (run.ascension || 0) * 250;
 }
 
 export function runMinutes(run) {

@@ -2,6 +2,8 @@
 // elite) plus one boss per act. Each foe has an intent pattern the player can
 // read a turn ahead: attack, multi-hit, defend, buff, debuff, charge, summon.
 
+import { EXTRA_ENEMIES } from './foes-expansion.js';
+
 function foe(id, name, icon, act, hp, tier, pattern, blurb) {
   return { id, name, icon, act, hp, tier, pattern, blurb };
 }
@@ -13,7 +15,7 @@ const charge = () => ({ kind: 'charge' });
 const summon = () => ({ kind: 'summon' });
 const healSelf = (amt) => ({ kind: 'heal', amt });
 
-export const ENEMIES = [
+const BASE_ENEMIES = [
   // Act 1 — The Sunken Stacks
   foe('moth-swarm', 'Candle Moths', '🦋', 1, 26, 'normal', [atk(5, 2), atk(7), def(6)], 'They eat light, then pages.'),
   foe('dust-imp', 'Dust Imp', '👺', 1, 30, 'normal', [atk(8), debuff('weak', 1), atk(6, 2)], 'Sneezes ink.'),
@@ -37,6 +39,9 @@ export const ENEMIES = [
   foe('grand-errata', 'Grand Errata', '📛', 3, 138, 'elite', [atk(12, 2), buff(3), atk(20), summon()], 'ELITE — every mistake, bound in one volume.'),
 ];
 
+// 18 base + 12 expansion = 30 foes, plus the 3 bosses below = 33 total.
+export const ENEMIES = [...BASE_ENEMIES, ...EXTRA_ENEMIES];
+
 export const BOSSES = [
   foe('boss-mother-of-moths', 'Mother of Moths', '🦇', 1, 118, 'boss',
     [atk(12), summon(), atk(7, 3), buff(2), charge(), atk(24)], 'BOSS of the Sunken Stacks.'),
@@ -57,7 +62,7 @@ export function intentLabel(intent, foeState) {
   const weakMult = foeState && foeState.weak > 0 ? 0.75 : 1;
   switch (intent.kind) {
     case 'attack': {
-      const each = Math.floor((intent.dmg + str) * weakMult);
+      const each = Math.floor((intent.dmg + str + (foeState ? foeState.dmgBonus || 0 : 0)) * weakMult);
       return intent.hits > 1 ? `⚔ ${each}×${intent.hits}` : `⚔ ${each}`;
     }
     case 'defend': return `🛡 +${intent.block}`;

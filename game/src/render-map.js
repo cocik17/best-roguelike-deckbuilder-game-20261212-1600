@@ -30,7 +30,7 @@ export function renderMap(run, viewOnly = false) {
       const open = available.has(nextId) && (run.currentNodeId === node.id || !run.currentNodeId);
       roads.push(`<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"
         stroke="${walked ? '#8fe388' : open ? '#ffd94d' : '#7a5a34'}"
-        stroke-width="${walked || open ? 5 : 3}" stroke-dasharray="${walked || open ? '' : '7 7'}" opacity="${walked || open ? 0.95 : 0.55}"/>`);
+        stroke-width="${walked || open ? 8 : 5}" stroke-dasharray="${walked || open ? '' : '7 7'}" opacity="${walked || open ? 0.95 : 0.55}"/>`);
     }
   }
 
@@ -48,7 +48,7 @@ export function renderMap(run, viewOnly = false) {
     const icon = node.type === 'boss' ? boss.icon : room.icon;
     const label = node.type === 'boss' ? `👑 ${boss.name}` : room.label;
     const action = isAvailable && !viewOnly ? ` data-action="enter-room" data-id="${node.id}"` : '';
-    return `<div class="${cls.join(' ')}" style="left:${x}px; top:${y - 42}px"${action} title="${esc(label)}">
+    return `<div class="${cls.join(' ')}" style="left:${x}px; top:${node.type === 'boss' ? y - 60 : y - 42}px"${action} title="${esc(label)}">
       <div class="dot">${node.visited && run.currentNodeId !== node.id ? '✓' : icon}</div>
       <div class="nlabel">${esc(label)}</div></div>`;
   }).join('');
@@ -60,7 +60,7 @@ export function renderMap(run, viewOnly = false) {
     <div class="sub">${viewOnly
       ? 'The road so far. Press M or Map to return.'
       : `Choose your next room — ${available.size} road${available.size === 1 ? '' : 's'} open. Beat <b>${esc(boss.name)}</b> 👑 to descend to Act ${Math.min(3, run.act + 1)}${run.act === 3 ? ' and win the run' : ''}.`}
-      · Floor ${run.floor} · Deck ${run.deck.length} cards · Relics ${run.relics.length}/16</div>
+      · Floor ${run.floor} · Deck ${run.deck.length} cards · Relics ${run.relics.length}/28 · Ascension ${run.ascension || 0}</div>
     <div id="mapwrap">
       <svg width="1212" height="452">${roads.join('')}</svg>
       ${nodes}

@@ -1,9 +1,11 @@
 // 16 relics with real passive effects, 8 choice events, and the potions.
 // Relic effect hooks are checked by id in the combat engine and run state.
 
+import { EXTRA_RELICS, EXTRA_EVENTS } from './relics-events-expansion.js';
+
 function relic(id, name, icon, text) { return { id, name, icon, text }; }
 
-export const RELICS = [
+const BASE_RELICS = [
   relic('brass-lantern', 'Brass Lantern', '🏮', 'Start each fight with 6 Block.'),
   relic('ember-heart', 'Ember Heart', '❤️‍🔥', 'Heal 4 HP after every fight.'),
   relic('quill-of-weights', 'Quill of Weights', '🪶', 'Your first Attack each fight deals +6.'),
@@ -22,13 +24,16 @@ export const RELICS = [
   relic('crown-of-ashes', 'Crown of Ashes', '👑', '+1 Energy on turn 1 of each fight.'),
 ];
 
+// 16 base + 12 expansion = 28 relics.
+export const RELICS = [...BASE_RELICS, ...EXTRA_RELICS];
+
 export function relicById(id) { return RELICS.find((r) => r.id === id); }
 
 // Event choices carry plain effect fields the run state applies:
 // heal, loseHp, gold, maxHp, relic, card, removeCard, upgradeCard, potion.
 function event(id, title, icon, body, choices) { return { id, title, icon, body, choices }; }
 
-export const EVENTS = [
+const BASE_EVENTS = [
   event('whispering-shelf', 'The Whispering Shelf', '📚',
     'A shelf leans toward you and offers a secret, for a price in blood.',
     [
@@ -85,6 +90,9 @@ export const EVENTS = [
       { label: '🚶 It is only a mirror. Leave.', fx: {} },
     ]),
 ];
+
+// 8 base + 8 expansion = 16 events.
+export const EVENTS = [...BASE_EVENTS, ...EXTRA_EVENTS];
 
 export const POTIONS = [
   { id: 'heal', name: 'Ember Tonic', icon: '🧪', text: 'Heal 16 HP.' },

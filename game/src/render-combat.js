@@ -8,6 +8,7 @@ import { intentLabel } from './enemies-catalog.js';
 import { relicById, potionById } from './relics-and-events.js';
 import { isMuted } from './audio-synth.js';
 import { ACTS } from './map-generator.js';
+import { classById } from './classes-catalog.js';
 
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -21,14 +22,15 @@ export function renderTopBar(run) {
     <div class="counter gold">🪙 ${run.gold}<small>GOLD</small></div>
     <div class="counter deck">🂠 ${run.deck.length}<small>DECK</small></div>
     <div class="counter">${act.icon} ACT ${run.act}/3<small>${esc(act.name.toUpperCase())}</small></div>
-    <div class="counter">🪜 ${run.floor}<small>FLOOR</small></div>
+    <div class="counter class-counter">${classById(run.classId).icon} ${esc(classById(run.classId).name.split(' ').pop().toUpperCase())}<small>CLASS · FLOOR ${run.floor}</small></div>
+    <div class="counter asc-counter">⬆ A${run.ascension || 0}<small>ASCENSION</small></div>
     <div style="flex:1"></div>
     <button class="topbtn" data-action="show-deck">🂠 Deck (${run.deck.length})</button>
     <button class="topbtn" data-action="show-map">🗺️ Map [M]</button>
     <button class="topbtn" data-action="toggle-mute">${isMuted() ? '🔇' : '🔊'}</button>
     <button class="topbtn" data-action="new-run">↻ New Run</button>
   </div>
-  <div id="relicbar"><span class="rlabel">RELICS ${run.relics.length}/16</span>
+  <div id="relicbar"><span class="rlabel">RELICS ${run.relics.length}/28</span>
     ${run.relics.map((id) => { const r = relicById(id); return `<span class="relic-chip" title="${esc(r.text)}">${r.icon} ${esc(r.name)}</span>`; }).join('')}
     ${run.potions.map((id, i) => { const p = potionById(id); return `<span class="relic-chip potion-chip" data-action="use-potion" data-index="${i}" title="${esc(p.name)}: ${esc(p.text)}">${p.icon} ${esc(p.name.split(' ')[0])}</span>`; }).join('')}
     <span id="seedlabel">SEED ${esc(run.seed)}</span>
@@ -45,6 +47,7 @@ function statusChips(fighter, isHero, combat) {
   if (weak) chips.push(`<span class="chip weak">💧 Weak ${weak}</span>`);
   if (!isHero && fighter.burn) chips.push(`<span class="chip burn">🔥 Burn ${fighter.burn}</span>`);
   if (!isHero && fighter.poison) chips.push(`<span class="chip poison">☠️ Poison ${fighter.poison}</span>`);
+  if (!isHero && fighter.frozen) chips.push(`<span class="chip frozen">❄ FROZEN ${fighter.frozen}</span>`);
   if (isHero) for (const p of combat.powers) chips.push(`<span class="chip power">${p.icon} ${esc(p.name)}${p.amt > 1 ? ' ×' + p.amt : ''}</span>`);
   return `<div class="chips">${chips.join('')}</div>`;
 }
@@ -87,7 +90,7 @@ export function renderCombat(run) {
   const aimedId = targeting ? (c.aimedFoeId || (firstLiving && firstLiving.id)) : null;
   const foes = c.foes.map((foe, i) => `
     <div class="fighter ${foe.tier === 'boss' ? 'boss' : ''} ${foe.dead ? 'dead' : ''} ${targeting && !foe.dead ? 'targetable' : ''} ${now - (foe.flash || 0) < 500 ? 'shake' : ''}"
-         style="left:${xs[i] - 115}px; top:${foe.tier === 'boss' ? 46 : 40}px" data-action="target-foe" data-index="${i}">
+               style="left:${xs[i] - 115}px; top:${foe.tier === 'boss' ? 72 : 78}px" data-action="target-foe" data-index="${i}">
       ${foe.dead ? '' : `<div class="intent ${foe.intent.kind}">${intentLabel(foe.intent, foe)}</div>`}
       ${aimedId === foe.id && !foe.dead ? '<div class="target-ring"></div><div class="target-badge">🎯</div>' : ''}
       <div class="sprite">${foe.icon}</div><div class="shadow"></div>
@@ -107,10 +110,10 @@ export function renderCombat(run) {
   }).join('');
 
   const floaters = c.floaters.map((f, i) => {
-    let x = 215; let y = 120;
+    let x = 215; let y = 168;
     if (f.target !== 'hero') {
       const idx = c.foes.findIndex((foe) => foe.id === f.target);
-      x = xs[Math.max(0, idx)]; y = 96;
+      x = xs[Math.max(0, idx)]; y = 168;
     }
     return `<div class="floater ${f.cls}${f.still ? ' still' : ''}" style="left:${x + (i % 3 - 1) * 34}px; top:${y + Math.floor(i / 3) * 8}px">${esc(f.text)}</div>`;
   }).join('');
@@ -126,10 +129,10 @@ export function renderCombat(run) {
   return `${renderTopBar(run)}
   <div id="arena">
     ${run.banner ? `<div id="banner">${esc(run.banner)}</div>` : ''}
-    <div class="fighter ${now - (c.heroFlash || 0) < 500 ? 'shake' : ''}" style="left:88px; top:44px">
-      <div class="intent buff" style="background:#8a5526">🏮 YOU</div>
-      <div class="sprite">🧙‍♀️</div><div class="shadow"></div>
-      <div class="fname">Lantern Archivist</div>
+    <div class="fighter ${now - (c.heroFlash || 0) < 500 ? 'shake' : ''}" style="left:88px; top:80px">
+      <div class="intent buff" style="background:${classById(run.classId).color};color:#1c1206">${classById(run.classId).icon} YOU</div>
+      <div class="sprite">${classById(run.classId).icon}</div><div class="shadow"></div>
+      <div class="fname">${esc(classById(run.classId).name)}</div>
       <div class="fsub">TURN ${c.turn} · ${c.roomType.toUpperCase()}</div>
       ${hpBar(run.hp, run.maxHp, c.heroBlock, true)}
       ${statusChips(null, true, c)}
@@ -138,7 +141,7 @@ export function renderCombat(run) {
     ${playedHtml}
     ${floaters}
     ${targeting
-      ? '<div id="combo-strip">🎯 COMBO: Vulnerable +50% dmg · ✂️ doubles vs Vuln · 🔥 Burn ticks/turn</div>'
+      ? '<div id="combo-strip">❄ FROST holds intent · 🖋 INK 3rd = +1⚡ · ⚡ CHAIN arcs · 🎯 Vuln +50%</div>'
       : `<div id="logline">${esc(run.log)}</div>`}
   </div>
   <div id="handbar">

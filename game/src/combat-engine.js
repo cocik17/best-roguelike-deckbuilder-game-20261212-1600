@@ -6,11 +6,20 @@
 import { resolveCard } from './cards-catalog.js';
 import { bossForAct, foesForAct } from './enemies-catalog.js';
 import { gainGold, hasRelic, healHero } from './run-state.js';
+import { ascensionMods } from './ascension.js';
 
+let spawnCounter = 0;
 function spawnFoe(run, template, hpScale = 1) {
-  const hp = Math.round(template.hp * hpScale * run.rng.next() * 0.12 + template.hp * hpScale * 0.94);
+  const mods = ascensionMods(run.ascension);
+  const tierMult = template.tier === 'boss' ? mods.bossHpMult
+    : template.tier === 'elite' ? mods.eliteHpMult : 1;
+  const scaled = template.hp * hpScale * mods.hpMult * tierMult;
+  const hp = Math.round(scaled * run.rng.next() * 0.12 + scaled * 0.94);
+  const dmgBonus = mods.dmgBonus
+    + (template.tier !== 'normal' ? mods.eliteBossDmgBonus : 0)
+    + (template.tier === 'boss' ? mods.bossDmgBonus : 0);
   return {
-    ...template, hp, maxHp: hp, block: 0, str: 0,
+    ...template, id: `${template.id}#${++spawnCounter}`, hp, maxHp: hp, block: 0, str: 0, dmgBonus, frozen: 0,
     vuln: 0, weak: 0, burn: 0, poison: 0,
     intentIndex: run.rng.int(0, template.pattern.length - 1),
     intent: null, flash: 0, dead: false,
@@ -33,8 +42,11 @@ export function startCombat(run, roomType) {
     turn: 0,
     energy: 3,
     maxEnergy: 3,
-    heroBlock: hasRelic(run, 'brass-lantern') ? 6 : 0,
-    heroStr: hasRelic(run, 'iron-spine') ? 1 : 0,
+    heroBlock: (hasRelic(run, 'brass-lantern') ? 6 : 0)
+      + (hasRelic(run, 'ward-stone') ? 10 : 0)
+      + (run.classId === 'archivist' ? 8 : 0),
+    heroStr: (hasRelic(run, 'iron-spine') ? 1 : 0) + (hasRelic(run, 'war-drum') ? 2 : 0),
+    inkPlayed: 0,
     heroVuln: 0,
     heroWeak: 0,
     powers: [], // { id, name, icon, amt }
@@ -94,6 +106,11 @@ export function beginPlayerTurn(run, first = false) {
   if (thick) c.heroBlock += thick;
   const slow = powerAmt(c, 'slowBurn');
   if (slow) for (const foe of livingFoes(c)) foe.burn += slow;
+  if (powerAmt(c, 'heartWinter')) {
+    const pool = livingFoes(c);
+    if (pool.length) { const f = pool[Math.floor(Math.random() * pool.length)]; f.frozen = (f.frozen || 0) + 1; addFloater(c, f.id, '❄ FROST 1', 'debuff'); }
+  }
+  if (c.turn % 4 === 0 && hasRelic(run, 'tempest-bell')) drawCards(run, 2);
   drawCards(run, 5 + powerAmt(c, 'livingIndex') + (first && hasRelic(run, 'second-lens') ? 1 : 0));
   run.banner = first ? '' : `YOUR TURN ${c.turn}`;
 }
@@ -113,6 +130,8 @@ export function damageFoe(run, foe, raw, opts = {}) {
     if (c.heroWeak > 0) dmg = Math.floor(dmg * 0.75);
     if (foe.vuln > 0) dmg = Math.floor(dmg * 1.5);
     if (opts.doubleVsVuln && foe.vuln > 0) dmg *= 2;
+    if (opts.fromAttack && foe.frozen > 0 && hasRelic(run, 'glacier-heart')) dmg += 4;
+    if (opts.shatter && foe.frozen > 0) dmg += opts.shatter;
   }
   dmg = Math.max(0, dmg);
   const blocked = Math.min(foe.block, dmg);
@@ -142,7 +161,7 @@ export function damageHero(run, raw, sourceFoe = null) {
   run.hp -= dealt;
   if (dealt > 0) c.heroFlash = Date.now();
   addFloater(c, 'hero', dealt > 0 ? `-${dealt} HP` : 'BLOCKED', dealt > 0 ? 'hurt' : 'blocked');
-  const thorns = powerAmt(c, 'thorns') + (hasRelic(run, 'thorned-cover') ? 2 : 0);
+  const thorns = powerAmt(c, 'thorns') + (hasRelic(run, 'thorned-cover') ? 2 : 0) + (hasRelic(run, 'thorn-crown') ? 4 : 0);
   if (thorns && sourceFoe && dealt >= 0 && !sourceFoe.dead) {
     sourceFoe.hp -= thorns;
     sourceFoe.flash = Date.now();
@@ -154,7 +173,8 @@ export function damageHero(run, raw, sourceFoe = null) {
 
 export function cardNeedsTarget(card) {
   const fx = card.fx;
-  return !fx.aoe && (fx.dmg || fx.burn || fx.poison || fx.vuln || fx.weak) && card.type !== 'power';
+  if (fx.chainNoTarget) return false;
+  return !fx.aoe && (fx.dmg || fx.burn || fx.poison || fx.vuln || fx.weak || fx.frost) && card.type !== 'power';
 }
 
 // playCard: pays energy, applies every effect field, moves the card to
@@ -185,20 +205,47 @@ export function playCard(run, handIndex, targetFoe = null) {
   if (fx.gold) { gainGold(run, fx.gold); addFloater(c, 'hero', `🪙 +${fx.gold}`, 'gold'); }
   if (fx.energy) { c.energy += fx.energy; addFloater(c, 'hero', `⚡ +${fx.energy}`, 'buff'); }
 
-  const burnBonus = hasRelic(run, 'oil-lamp') ? 1 : 0;
-  const poisonBonus = hasRelic(run, 'vial-of-ink') ? 2 : 0;
+  const burnBonus = (hasRelic(run, 'oil-lamp') ? 1 : 0) + (hasRelic(run, 'pyre-oil') ? 2 : 0);
+  const poisonBonus = (hasRelic(run, 'vial-of-ink') ? 2 : 0) + (hasRelic(run, 'venom-sac') ? 3 : 0);
+  const frostBonus = (hasRelic(run, 'frost-prism') ? 1 : 0) + (run.classId === 'frost-scribe' ? 1 : 0);
+  const chainBonus = (hasRelic(run, 'storm-coil') ? 3 : 0)
+    + (run.classId === 'storm-binder' ? 3 : 0) + powerAmt(c, 'eyeStorm');
   for (const foe of targets) {
     if (fx.vuln) { foe.vuln += fx.vuln; addFloater(c, foe.id, `🎯 Vuln ${fx.vuln}`, 'debuff'); }
     if (fx.weak) { foe.weak += fx.weak; addFloater(c, foe.id, `💧 Weak ${fx.weak}`, 'debuff'); }
     if (fx.burn) { foe.burn += fx.burn + burnBonus; addFloater(c, foe.id, `🔥 Burn ${fx.burn + burnBonus}`, 'debuff'); }
     if (fx.poison) { foe.poison += fx.poison + poisonBonus; addFloater(c, foe.id, `☠️ Poison ${fx.poison + poisonBonus}`, 'debuff'); }
+    if (fx.frost) { foe.frozen = (foe.frozen || 0) + fx.frost + frostBonus; addFloater(c, foe.id, `❄ FROZEN ${foe.frozen}`, 'debuff'); }
     if (fx.dmg) {
       const hits = fx.hits || 1;
       for (let h = 0; h < hits; h++) {
         if (foe.dead) break;
         const base = fx.dmg + (fx.dmgFromBlock ? c.heroBlock : 0);
-        damageFoe(run, foe, base, { fromAttack: card.type === 'attack', doubleVsVuln: fx.doubleVsVuln });
+        damageFoe(run, foe, base, { fromAttack: card.type === 'attack', doubleVsVuln: fx.doubleVsVuln, shatter: fx.shatter });
       }
+    }
+  }
+  if (fx.chain) {
+    const arc = fx.chain + chainBonus;
+    for (const foe of livingFoes(c)) {
+      if (fx.chainNoTarget || fx.aoe) continue;
+      if (target && foe.id === target.id) continue;
+      damageFoe(run, foe, arc, { flat: true });
+      addFloater(c, foe.id, `⚡ CHAIN ${arc}`, 'debuff');
+    }
+    if (fx.chainNoTarget) {
+      for (const foe of livingFoes(c)) damageFoe(run, foe, arc, { flat: true });
+    }
+  }
+  if (card.type === 'attack' && hasRelic(run, 'blood-ruby')) healHero(run, 1);
+  if (fx.ink) {
+    drawCards(run, fx.ink + (hasRelic(run, 'inkwell') ? 1 : 0));
+    c.inkPlayed = (c.inkPlayed || 0) + 1;
+    if (c.inkPlayed % 3 === 0) {
+      c.energy += 1; drawCards(run, 1);
+      if (powerAmt(c, 'firstDraft')) c.heroBlock += 6;
+      addFloater(c, 'hero', '🖋 INK COMBO +1⚡', 'buff');
+      run.log = 'Ink combo! Every 3rd Ink card refunds 1 Energy and draws 1.';
     }
   }
   if (card.type === 'attack') c.firstAttackUsed = true;
@@ -255,10 +302,18 @@ export function endPlayerTurn(run) {
 
   for (const foe of livingFoes(c)) {
     if (run.hp <= 0) break;
+    if (foe.frozen > 0) {
+      foe.frozen -= 1;
+      addFloater(c, foe.id, '❄ FROZEN — intent held!', 'debuff');
+      run.log = `${foe.name} is frozen solid. Its intent does not land.`;
+      if (foe.vuln > 0) foe.vuln -= 1;
+      if (foe.weak > 0) foe.weak -= 1;
+      continue; // intent is kept, not advanced
+    }
     const intent = foe.intent;
     foe.block = 0;
     if (intent.kind === 'attack') {
-      for (let h = 0; h < (intent.hits || 1); h++) damageHero(run, intent.dmg + foe.str, foe);
+      for (let h = 0; h < (intent.hits || 1); h++) damageHero(run, intent.dmg + foe.str + (foe.dmgBonus || 0), foe);
       run.log = `${foe.name} hits you.`;
     } else if (intent.kind === 'defend') {
       foe.block += intent.block;
@@ -299,6 +354,7 @@ export function collectCombatSpoils(run) {
   let gold = c.roomType === 'boss' ? run.rng.int(90, 120)
     : c.roomType === 'elite' ? run.rng.int(55, 80) : run.rng.int(18, 38);
   if (hasRelic(run, 'gilded-bookmark')) gold = Math.round(gold * 1.25);
+  if (hasRelic(run, 'golden-compass')) gold = Math.round(gold * 1.5);
   gainGold(run, gold);
   if (hasRelic(run, 'ember-heart')) healHero(run, 4);
   if (c.roomType === 'elite') run.stats.elitesSlain += 1;

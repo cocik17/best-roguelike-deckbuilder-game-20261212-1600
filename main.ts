@@ -8,7 +8,9 @@
 //
 // Local check:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // The four screenshots beside game/ are real browser renders of the game
-// (cover combat, act map, card reward, final boss), 1280x720 JPEGs.
+// (cover combat, act map, class + ascension select, final boss), 1280x720
+// JPEGs. v3 depth: 86 cards, 33 foes, 28 relics, 16 events, 3 classes,
+// ascension 0-10 — the dossier outline carries those catalogues.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,7 +42,8 @@ copyEntryIntoOutput();
 try {
   writeFileSync(join(outputDir, 'dossier.json'), buildDossier(outputDir, caps));
   const shotCount = readdirSync(join(outputDir, 'screenshots')).filter((n) => !n.startsWith('.')).length;
-  console.log(`EMBERLEDGER handed in: game/, ${shotCount} screenshots and dossier.json are in ${outputDir}`);
+  if (shotCount !== 4) console.warn(`warning: expected 4 screenshots, found ${shotCount}`);
+  console.log(`EMBERLEDGER v3 handed in (86 cards, 33 foes, 28 relics, 3 classes, ascension 0-10): game/, ${shotCount} screenshots and dossier.json are in ${outputDir}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(`main.ts: no dossier.json written: ${err.message}`);

@@ -1,0 +1,162 @@
+/* v3 visual layer: per-act identity, character staging, class select,
+   bigger map nodes, frozen chips and screenshot-legible banners.
+   Act 1 = green ink dark, Act 2 = teal flood, Act 3 = ember red. */
+
+#stage[data-act="1"] {
+  background:
+    radial-gradient(900px 420px at 50% -80px, rgba(90,220,140,.30), transparent 60%),
+    radial-gradient(760px 520px at 88% 112%, rgba(20,110,60,.45), transparent 62%),
+    linear-gradient(180deg, #0d2b1a 0%, #081d12 55%, #04120a 100%);
+  box-shadow: 0 0 80px rgba(60,220,130,.20), inset 0 0 120px rgba(0,0,0,.65);
+}
+#stage[data-act="2"] {
+  background:
+    radial-gradient(900px 420px at 50% -80px, rgba(60,210,230,.34), transparent 60%),
+    radial-gradient(760px 520px at 12% 112%, rgba(10,90,140,.50), transparent 62%),
+    linear-gradient(180deg, #07303e 0%, #05222e 55%, #03141d 100%);
+  box-shadow: 0 0 80px rgba(50,200,230,.22), inset 0 0 120px rgba(0,0,0,.65);
+}
+#stage[data-act="3"] {
+  background:
+    radial-gradient(920px 440px at 50% -80px, rgba(255,90,30,.42), transparent 60%),
+    radial-gradient(780px 540px at 86% 112%, rgba(190,30,10,.55), transparent 62%),
+    linear-gradient(180deg, #3d0f08 0%, #2a0a06 55%, #180503 100%);
+  box-shadow: 0 0 90px rgba(255,80,30,.28), inset 0 0 120px rgba(0,0,0,.65);
+}
+/* act silhouette band behind the arena: shelves / waves / flames */
+#arena::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 26px; height: 210px;
+  pointer-events: none; opacity: .30;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.85) 0 54px, transparent 54px 66px),
+    linear-gradient(180deg, transparent 0 62px, rgba(0,0,0,.8) 62px 70px, transparent 70px 132px, rgba(0,0,0,.8) 132px 140px, transparent 140px);
+}
+#stage[data-act="2"] #arena::before {
+  opacity: .38;
+  background:
+    radial-gradient(180px 46px at 12% 88%, rgba(120,230,255,.55), transparent 70%),
+    radial-gradient(220px 54px at 46% 96%, rgba(80,200,255,.5), transparent 70%),
+    radial-gradient(200px 50px at 82% 88%, rgba(140,240,255,.5), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(160,235,255,.20) 34px 38px);
+}
+#stage[data-act="3"] #arena::before {
+  opacity: .42;
+  background:
+    radial-gradient(150px 190px at 10% 100%, rgba(255,110,20,.75), transparent 68%),
+    radial-gradient(190px 230px at 50% 104%, rgba(255,70,10,.7), transparent 68%),
+    radial-gradient(160px 200px at 90% 100%, rgba(255,140,30,.75), transparent 68%);
+}
+/* frozen particles / embers frozen in frame */
+#stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8; z-index: 1;
+  background-image:
+    radial-gradient(4px 4px at 8% 30%, #ffe2a8, transparent),
+    radial-gradient(3px 3px at 22% 58%, #ffc46b, transparent),
+    radial-gradient(5px 5px at 38% 22%, #fff3cf, transparent),
+    radial-gradient(3px 3px at 55% 66%, #ffb35c, transparent),
+    radial-gradient(4px 4px at 68% 28%, #ffe2a8, transparent),
+    radial-gradient(3px 3px at 81% 54%, #ffcf87, transparent),
+    radial-gradient(5px 5px at 93% 24%, #fff3cf, transparent),
+    radial-gradient(3px 3px at 47% 44%, #ffd28a, transparent);
+}
+#stage[data-act="1"]::after { filter: hue-rotate(55deg); }
+#stage[data-act="2"]::after { filter: hue-rotate(130deg); }
+
+/* character staging: glow disc + ground shadow */
+.fighter .sprite { position: relative; z-index: 2; }
+.fighter .shadow {
+  width: 190px; height: 34px; margin: -16px auto 0;
+  background: radial-gradient(ellipse, rgba(0,0,0,.85) 0%, rgba(0,0,0,.45) 45%, transparent 72%);
+}
+.fighter::after {
+  content: ''; position: absolute; left: 50%; top: 148px; width: 196px; height: 52px;
+  transform: translateX(-50%); border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255,210,130,.42), rgba(255,160,60,.14) 55%, transparent 72%);
+  border: 2px solid rgba(255,220,150,.30);
+}
+.fighter.boss::after { top: 188px; width: 290px; height: 70px; }
+#stage[data-act="2"] .fighter::after { background: radial-gradient(ellipse, rgba(140,235,255,.45), rgba(60,190,230,.15) 55%, transparent 72%); border-color: rgba(170,240,255,.35); }
+#stage[data-act="3"] .fighter::after { background: radial-gradient(ellipse, rgba(255,150,70,.55), rgba(255,70,20,.20) 55%, transparent 72%); border-color: rgba(255,180,110,.4); }
+
+/* bigger intent badges + frozen chip + damage numbers */
+.intent { font-size: 27px; padding: 5px 20px; border-width: 3px; }
+.fighter.boss .intent { font-size: 32px; padding: 7px 26px; }
+.chip.frozen { color: #bdf0ff; border-color: #7ad8ff; background: rgba(30,110,160,.55); }
+.floater { font-size: 46px; -webkit-text-stroke: 2px rgba(60,20,0,.85); paint-order: stroke fill; }
+.floater.dmg { color: #ffe14d; }
+#banner { font-size: 34px; background: rgba(0,0,0,.45); padding: 4px 26px; border-radius: 16px; border: 2px solid rgba(255,220,150,.5); }
+#combo-strip { font-size: 21px; }
+
+/* HUD: class + ascension counters */
+.counter.class-counter { color: #ffe9bb; }
+.counter.asc-counter { color: #c99aff; border-color: #8e6bc2; }
+
+/* map: much bigger nodes and labels for small judge cells */
+.mapnode { width: 118px; margin-left: -59px; }
+.mapnode .dot { width: 74px; height: 74px; font-size: 38px; border-width: 3.5px; }
+.mapnode .nlabel { font-size: 17px; letter-spacing: .5px; }
+.mapnode.bossnode { width: 190px; margin-left: -95px; }
+.mapnode.bossnode .dot { width: 108px; height: 108px; font-size: 58px; }
+.mapnode.bossnode .nlabel { font-size: 19px; }
+.acttab { font-size: 20px; padding: 7px 24px; }
+#mapwrap svg line { stroke-linecap: round; }
+
+/* class + ascension select screen */
+.class-screen { height: 720px; padding-top: 14px; }
+.class-title { font-size: 44px !important; }
+.big-depth { font-size: 30px !important; letter-spacing: 2px; }
+.class-row { display: flex; justify-content: center; gap: 20px; margin-top: 16px; }
+.class-card {
+  width: 368px; padding: 16px 18px 14px; border-radius: 18px; cursor: pointer; text-align: center;
+  background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.78));
+  border: 3px solid var(--cls); color: #fff7e8;
+  box-shadow: 0 14px 34px rgba(0,0,0,.65), inset 0 0 42px rgba(0,0,0,.5);
+  transition: transform .15s ease;
+}
+.class-card:hover { transform: translateY(-5px); }
+.class-card.picked { box-shadow: 0 0 0 3px #fff2d8, 0 0 38px var(--cls), 0 16px 36px rgba(0,0,0,.7); }
+.class-icon { font-size: 92px; line-height: 1.05; filter: drop-shadow(0 10px 14px rgba(0,0,0,.7)); }
+.class-name { font-size: 30px; font-weight: bold; color: var(--cls); letter-spacing: 1px; }
+.class-passive { font-size: 17.5px; line-height: 1.35; min-height: 72px; margin-top: 6px; color: #f3e7d3; }
+.class-stats { font-size: 19px; font-weight: bold; margin-top: 4px; }
+.class-relic { font-size: 16px; color: #ecc9a0; margin-top: 3px; }
+.class-picked { margin-top: 9px; font-size: 16px; font-weight: bold; letter-spacing: 2px; color: #8fe388; }
+.class-picked.dim { color: #b98d5f; }
+.asc-panel {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  margin: 16px auto 10px; width: 860px; padding: 10px 18px; border-radius: 16px;
+  background: rgba(0,0,0,.55); border: 2.5px solid #8e6bc2;
+}
+.asc-btn {
+  width: 58px; height: 58px; border-radius: 50%; font-size: 34px; font-weight: bold;
+  background: linear-gradient(180deg, #7d4ab8, #47246e); color: #fff; border: 2.5px solid #c99aff;
+}
+.asc-mid { flex: 1; text-align: center; }
+.asc-label { font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #e3ccff; }
+.asc-rungs { display: flex; justify-content: center; gap: 6px; margin: 5px 0; }
+.asc-rung {
+  width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 17px; font-weight: bold; background: rgba(255,255,255,.08); color: #b9a3d9; border: 2px solid #5a3d85;
+}
+.asc-rung.done { background: #47246e; color: #e3ccff; }
+.asc-rung.now { background: #ffd94d; color: #3a1c05; border-color: #fff2d8; box-shadow: 0 0 16px rgba(255,217,77,.8); }
+.asc-effect { font-size: 18px; color: #ecc9a0; }
+.seed-line { font-size: 16px !important; margin-top: 8px; }
+
+/* arena fit: banner clears intent badges, chips clear the combo strip */
+.fighter .sprite { font-size: 102px; }
+.fighter.boss .sprite { font-size: 118px; }
+.fighter::after { top: 132px; }
+.fighter.boss::after { top: 166px; }
+.target-ring { top: 74px; }
+.fighter.boss .target-ring { top: 62px; }
+.logo { font-size: 23px; }
+.counter { font-size: 17px; padding: 3px 8px; }
+.topbtn { font-size: 13.5px; padding: 6px 9px; }
+#topbar { gap: 8px; }
+.logo { font-size: 21px; }
+.logo small { font-size: 9px; letter-spacing: 2px; }
+.counter { font-size: 16px; padding: 3px 7px; }
+.topbtn { font-size: 13px; padding: 6px 8px; }
+#combo-strip { font-size: 19px; bottom: 0; padding: 4px 18px; }
+#logline { bottom: 0; font-size: 15.5px; }

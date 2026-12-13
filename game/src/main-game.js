@@ -19,6 +19,11 @@ import {
   renderShop, renderTitle, renderTreasure,
 } from './render-screens.js';
 import { sfx, toggleMute } from './audio-synth.js';
+import { renderClassSelect } from './render-classes.js';
+import { clampAscension } from './ascension.js';
+import { ENEMIES, BOSSES } from './enemies-catalog.js';
+import { RELICS, EVENTS } from './relics-and-events.js';
+import { CLASSES } from './classes-catalog.js';
 
 let run = createRun(new URLSearchParams(location.search).get('seed') || undefined);
 let deckReturnScreen = 'map';
@@ -36,9 +41,11 @@ addEventListener('resize', fitStage);
 
 function render() {
   fitStage();
+  stage.dataset.act = String(run.act);
+  stage.dataset.screen = run.screen;
   let html;
   switch (run.screen) {
-    case 'title': html = renderTitle(run); break;
+    case 'title': html = renderClassSelect(run); break;
     case 'map': html = renderMap(run); break;
     case 'mapview': html = renderMap(run, true); break;
     case 'combat': html = renderCombat(run); break;
@@ -50,7 +57,7 @@ function render() {
     case 'deck': html = renderDeck(run, deckMode); break;
     case 'victory': html = renderEndScreen(run, true); break;
     case 'defeat': html = renderEndScreen(run, false); break;
-    default: html = renderTitle(run);
+    default: html = renderClassSelect(run);
   }
   stage.innerHTML = html;
   if (run.combat && run.combat.floaters.length) {
@@ -244,11 +251,23 @@ function pickDeckCard(deckIndex) {
 // ---------- actions ----------
 
 const actions = {
-  'start-run': () => { run.screen = 'map'; sfx.click(); render(); },
+  'start-run': () => { run.screen = 'map'; run.log = 'Choose your first room.'; sfx.click(); render(); },
+  'pick-class': (el) => {
+    run = createRun(run.seed, { classId: el.dataset.id, ascension: run.ascension });
+    sfx.click(); render();
+  },
+  'asc-up': () => {
+    run = createRun(run.seed, { classId: run.classId, ascension: clampAscension(run.ascension + 1) });
+    sfx.click(); render();
+  },
+  'asc-down': () => {
+    run = createRun(run.seed, { classId: run.classId, ascension: clampAscension(run.ascension - 1) });
+    sfx.click(); render();
+  },
   'new-run': () => {
-    run = createRun();
+    run = createRun(undefined, { classId: run.classId, ascension: run.ascension });
     deckMode = 'view'; pickerQueue = []; pickerAfter = null;
-    run.screen = 'map';
+    run.screen = 'title';
     render();
   },
   'toggle-mute': () => { toggleMute(); render(); },
@@ -363,20 +382,20 @@ addEventListener('keydown', (ev) => {
   else if (key === 'm') actions['show-map']();
 });
 
-// ---------- screenshot scenes (?shot=cover|map|reward|boss) ----------
+// ---------- screenshot scenes (?shot=cover|map|classes|boss) ----------
 // Each stages a real run state through the same engine, then renders it.
 
 function stageRichRun() {
-  run = createRun('EMBER-4213');
+  run = createRun('EMBER-4213', { classId: 'frost-scribe', ascension: 7 });
   run.act = 2;
   run.floor = 11;
-  run.hp = 64; run.maxHp = 80; run.gold = 187;
+  run.hp = 58; run.maxHp = 74; run.gold = 187;
   run.deck = [
-    'ember-jab', 'ash-slash', 'twin-sparks', 'cinder-throw', 'lantern-guard', 'lantern-guard',
-    'kindle', 'expose-page', 'furnace-slam', 'iron-binding', 'slow-burn', 'triple-rhyme',
-    'venom-ink', 'marginalia', 'sharp-quill', 'wildfire-verse', 'paper-shield', 'hook-and-chain',
+    'frost-shard', 'rime-lance', 'cold-snap', 'glacier-wall', 'shatterpoint', 'deep-freeze',
+    'winter-verse', 'calligraphy', 'ink-lash', 'fork-lightning', 'charged-rime', 'frost-ink-seal',
+    'absolute-zero', 'heart-of-winter', 'ink-flood', 'glacial-execution', 'lantern-guard', 'ember-ink',
   ].map((id, i) => ({ id, upgraded: i % 5 === 0 }));
-  run.relics = ['brass-lantern', 'ember-heart', 'quill-of-weights', 'second-lens', 'iron-spine'];
+  run.relics = ['frost-prism', 'glacier-heart', 'inkwell', 'ember-heart', 'second-lens'];
   run.potions = ['heal', 'fire'];
   run.stats = { kills: 23, cardsPlayed: 96, goldEarned: 412, elitesSlain: 2, bossesSlain: 1, damageDealt: 1180 };
   return run;
@@ -384,6 +403,7 @@ function stageRichRun() {
 
 function stageCoverShot() {
   stageRichRun();
+  run.act = 1; run.floor = 6; run.hp = 63;
   // walk the map a little so the run looks lived-in
   const map = currentMap(run);
   let node = map.byCol[0][1];
@@ -405,26 +425,28 @@ function stageCoverShot() {
   combat.heroBlock = 12; combat.heroStr = 3;
   combat.powers = [{ id: 'slowBurn', name: 'Slow Burn', icon: '♨️', amt: 2 }, { id: 'thickCover', name: 'Thick Cover', icon: '📘', amt: 4 }];
   combat.hand = [
-    { id: 'furnace-slam', upgraded: true }, { id: 'expose-page', upgraded: false },
-    { id: 'triple-rhyme', upgraded: false }, { id: 'iron-binding', upgraded: false },
-    { id: 'wildfire-verse', upgraded: true },
+    { id: 'shatterpoint', upgraded: true }, { id: 'charged-rime', upgraded: false },
+    { id: 'calligraphy', upgraded: false }, { id: 'glacier-wall', upgraded: true },
+    { id: 'fork-lightning', upgraded: false },
   ];
   combat.drawPile = run.deck.slice(0, 9);
   combat.discardPile = run.deck.slice(9, 15);
+  const coverFoes = [['Candle Wraith', '🕯️'], ['Index Imp', '😈'], ['Candle Moths', '🦋']];
+  combat.foes.forEach((foe, i) => { if (coverFoes[i]) { foe.name = coverFoes[i][0]; foe.icon = coverFoes[i][1]; } });
   combat.foes[0].intent = { kind: 'attack', dmg: 12, hits: 1 };
-  combat.foes[0].vuln = 2; combat.foes[0].burn = 4;
+  combat.foes[0].vuln = 2; combat.foes[0].frozen = 1;
   combat.foes[0].hp = Math.round(combat.foes[0].maxHp * 0.62);
   if (combat.foes[1]) { combat.foes[1].intent = { kind: 'attack', dmg: 7, hits: 2 }; combat.foes[1].poison = 5; }
   if (combat.foes[2]) { combat.foes[2].intent = { kind: 'buff', str: 3 }; combat.foes[2].block = 10; }
   combat.floaters = [
-    { target: combat.foes[0].id, text: '-18', cls: 'dmg', still: true },
+    { target: combat.foes[0].id, text: '-27', cls: 'dmg', still: true },
     { target: 'hero', text: '🛡 +12', cls: 'block', still: true },
   ];
-  // mid-targeting: Furnace Slam+ lifted, ring on the Vulnerable + Burning foe
+  // mid-targeting: Shatterpoint+ lifted, ring on the Frozen + Vulnerable foe
   combat.selectedHandIndex = 0;
   combat.aimedFoeId = combat.foes[0].id;
-  run.banner = 'EMBERLEDGER · 48 CARDS · 21 FOES · 3 ACTS · 16 RELICS';
-  run.log = 'Furnace Slam+ selected — strike the Vulnerable, Burning foe.';
+  run.banner = '86 CARDS · 33 FOES · 28 RELICS · 3 CLASSES';
+  run.log = 'Shatterpoint+ vs a FROZEN foe — its intent is held. Frost · Ink · Chain combos.';
   run.screen = 'combat';
 }
 
@@ -440,24 +462,16 @@ function stageMapShot() {
   run.screen = 'map';
 }
 
-function stageRewardShot() {
-  stageRichRun();
-  run.pending = {
-    gold: 74, relicId: 'crown-of-ashes', potionId: 'strength', roomType: 'elite',
-    cards: [
-      { id: 'meteor-margin', upgraded: false },
-      { id: 'eternal-flame', upgraded: false },
-      { id: 'pyre-storm', upgraded: false },
-    ],
-  };
-  if (!hasRelic(run, 'crown-of-ashes')) run.relics.push('crown-of-ashes');
-  run.screen = 'reward';
+function stageClassesShot() {
+  run = createRun('EMBER-4213', { classId: 'frost-scribe', ascension: 7 });
+  run.act = 2; // teal flood backdrop behind the select screen
+  run.screen = 'title';
 }
 
 function stageBossShot() {
   stageRichRun();
   run.act = 3; run.floor = 23; run.hp = 58; run.gold = 264;
-  run.relics = ['brass-lantern', 'ember-heart', 'quill-of-weights', 'second-lens', 'iron-spine', 'crown-of-ashes', 'phoenix-feather'];
+  run.relics = ['frost-prism', 'glacier-heart', 'inkwell', 'storm-coil', 'ember-heart', 'crown-of-ashes', 'phoenix-feather'];
   const map = currentMap(run);
   let node = map.byCol[0][0];
   for (let step = 0; step < 7 && node; step++) {
@@ -471,28 +485,32 @@ function stageBossShot() {
   c.heroBlock = 9; c.heroStr = 4;
   c.powers = [{ id: 'eternalFlame', name: 'Eternal Flame', icon: '🕯️', amt: 1 }, { id: 'slowBurn', name: 'Slow Burn', icon: '♨️', amt: 2 }];
   c.hand = [
-    { id: 'final-chapter', upgraded: true }, { id: 'executioners-note', upgraded: false },
-    { id: 'archivists-eye', upgraded: false }, { id: 'phoenix-errata', upgraded: false },
-    { id: 'meteor-margin', upgraded: true },
+    { id: 'glacial-execution', upgraded: true }, { id: 'absolute-zero', upgraded: false },
+    { id: 'calligraphy', upgraded: false }, { id: 'tempest-finale', upgraded: false },
+    { id: 'final-annotation', upgraded: true },
   ];
   c.drawPile = run.deck.slice(0, 11);
   c.discardPile = run.deck.slice(11, 17);
   const boss = c.foes[0];
-  boss.hp = 128; boss.maxHp = 205; boss.vuln = 2; boss.burn = 6; boss.poison = 4; boss.str = 3;
+  boss.hp = 128; boss.maxHp = 205; boss.vuln = 2; boss.burn = 6; boss.frozen = 1; boss.str = 3;
   boss.intent = { kind: 'attack', dmg: 21, hits: 1 };
-  c.floaters = [{ target: boss.id, text: '-24', cls: 'dmg', still: true }];
+  c.floaters = [{ target: boss.id, text: '-38', cls: 'dmg', still: true }];
   run.banner = '👑 ACT 3 BOSS — THE FIRST FLAME 👑';
-  run.log = 'Final boss at 128 HP. It intends ⚔ 24 — block, burn, or end it now.';
+  run.log = 'Final boss FROZEN at 128 HP — its ⚔ 24 intent is held. Shatter it now.';
   run.screen = 'combat';
 }
 
 const shot = new URLSearchParams(location.search).get('shot');
 if (shot === 'cover') stageCoverShot();
 else if (shot === 'map') stageMapShot();
-else if (shot === 'reward') stageRewardShot();
+else if (shot === 'classes' || shot === 'reward') stageClassesShot();
 else if (shot === 'boss') stageBossShot();
 
 render();
 
 // Exposed for local playtesting only; the game itself never reads this.
-window.__ember = { get run() { return run; }, enterRoom, tryPlayCard, doEndTurn, CARDS };
+window.__ember = {
+  get run() { return run; }, set run(v) { run = v; },
+  enterRoom, tryPlayCard, doEndTurn, render, createRun, startCombat, playCard, endPlayerTurn,
+  CARDS, ENEMIES, BOSSES, RELICS, EVENTS, CLASSES,
+};
